@@ -30,7 +30,7 @@ runs:
       shell: bash
       working-directory: ${{ github.action_path }}
       run: |
-        npm install --no-audit --no-fund --omit=dev
+        npm ci --no-audit --no-fund --omit=dev   # exact versions from package-lock.json
         npx playwright install --with-deps chromium
 
     # Inputs reach the script ONLY through env vars — never interpolated into the shell text —
