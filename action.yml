@@ -1,0 +1,48 @@
+name: "Shadow-DOM Auditor"
+description: "Scan a page through its shadow roots for accessibility defects and injection-sink smells, and write SARIF for code scanning."
+author: "Technika11y"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  url:
+    description: "The page to scan (http/https)."
+    required: true
+  sarif-file:
+    description: "Where to write the SARIF 2.1.0 report."
+    required: false
+    default: "shadow-dom-auditor.sarif"
+  fail-on:
+    description: "Fail the step at this severity or worse: error | warn | none."
+    required: false
+    default: "error"
+
+outputs:
+  sarif-file:
+    description: "Path of the SARIF report (upload it with github/codeql-action/upload-sarif, using if: always())."
+    value: ${{ inputs.sarif-file }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install the auditor and a headless browser
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm install --no-audit --no-fund --omit=dev
+        npx playwright install --with-deps chromium
+
+    # Inputs reach the script ONLY through env vars — never interpolated into the shell text —
+    # so a hostile URL can't become a command (GitHub Actions script-injection hardening).
+    - name: Scan
+      shell: bash
+      env:
+        SDA_URL: ${{ inputs.url }}
+        SDA_SARIF: ${{ inputs.sarif-file }}
+        SDA_FAIL_ON: ${{ inputs.fail-on }}
+        SDA_ENTRY: ${{ github.action_path }}/src/index.js
+      run: |
+        case "$SDA_URL" in http://*|https://*) ;; *) echo "::error::url must be http(s)"; exit 2;; esac
+        case "$SDA_FAIL_ON" in error|warn|none) ;; *) echo "::error::fail-on must be error|warn|none"; exit 2;; esac
+        node "$SDA_ENTRY" "$SDA_URL" --sarif --fail-on "$SDA_FAIL_ON" > "$SDA_SARIF"

@@ -87,6 +87,32 @@ shadow-dom-auditor — https://example.com
         at body > my-widget > button
 ```
 
+## Use it as a GitHub Action
+
+Scan a page on every push and land the findings in your repository's **Security** tab:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write   # needed to upload SARIF
+
+jobs:
+  a11y:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: technika11y/shadow-dom-auditor@<commit-sha>   # pin to a full SHA
+        with:
+          url: https://example.com/
+          fail-on: error
+      - uses: github/codeql-action/upload-sarif@<commit-sha>
+        if: always()               # upload findings even when the scan fails the build
+        with:
+          sarif_file: shadow-dom-auditor.sarif
+```
+
+Inputs reach the scanner only through environment variables, never interpolated into a shell
+script, so a hostile `url` can't become a command. The `url` must be `http(s)`.
+
 ## Authorized use only
 
 This tool loads and inspects pages you point it at. **Only scan properties you own or are
