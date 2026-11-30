@@ -1,6 +1,6 @@
 {
   "name": "@technika11y/shadow-dom-auditor",
-  "version": "0.1.0-alpha",
+  "version": "0.2.0-alpha",
   "description": "Pierces shadow DOM to surface hidden ARIA/accessibility defects and injection-sink smells that conventional scanners miss.",
   "type": "module",
   "bin": {

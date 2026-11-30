@@ -30,7 +30,7 @@ runs:
       shell: bash
       working-directory: ${{ github.action_path }}
       run: |
-        npm ci --no-audit --no-fund --omit=dev   # exact versions from package-lock.json
+        npm ci --no-audit --no-fund --omit=dev --ignore-scripts   # exact versions from package-lock.json; no install scripts
         npx playwright install --with-deps chromium
 
     # Inputs reach the script ONLY through env vars — never interpolated into the shell text —
@@ -45,4 +45,10 @@ runs:
       run: |
         case "$SDA_URL" in http://*|https://*) ;; *) echo "::error::url must be http(s)"; exit 2;; esac
         case "$SDA_FAIL_ON" in error|warn|none) ;; *) echo "::error::fail-on must be error|warn|none"; exit 2;; esac
+        # sarif-file: a relative path inside the workspace ending in .sarif — never absolute, never
+        # climbing out with "..", so it can't overwrite $GITHUB_ENV or other runner files.
+        case "$SDA_SARIF" in /*|*..*|"") echo "::error::sarif-file must be a relative path without '..'"; exit 2;; esac
+        case "$SDA_SARIF" in *.sarif) ;; *) echo "::error::sarif-file must end in .sarif"; exit 2;; esac
+        # a symlink committed at that path would redirect the write below — refuse it
+        if [ -L "$SDA_SARIF" ]; then echo "::error::sarif-file must not be a symlink"; exit 2; fi
         node "$SDA_ENTRY" "$SDA_URL" --sarif --fail-on "$SDA_FAIL_ON" > "$SDA_SARIF"

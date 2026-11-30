@@ -22,7 +22,7 @@ node src/index.js https://example.com
 
 ## Status — read this first
 
-**Pre-alpha (`v0.1.0-alpha`). Honest state of the code:**
+**Pre-alpha (`v0.2.0-alpha`). Honest state of the code:**
 
 | Capability | State |
 |---|---|
@@ -35,6 +35,7 @@ node src/index.js https://example.com
 | Injection smells: inline event handlers, `javascript:` URLs | ✅ works (heuristic) |
 | **SARIF 2.1.0 output** (`--sarif`) — findings become GitHub code-scanning alerts | ✅ works, tested |
 | **VPAT export** (`--vpat`) — maps findings to WCAG 2.2 criteria for `vpat-generator` | ✅ works, tested |
+| **GitHub Action** (`uses: technika11y/shadow-dom-auditor@<sha>`) — scan a URL, write SARIF; inputs passed by env, never interpolated | ✅ works — dogfooded on every push to [technika11y.github.io](https://github.com/technika11y/technika11y.github.io) |
 | Claiming "Supports" from a clean automated scan | ❌ refused by design — automation can disprove a criterion, never prove one |
 | Real DOM-XSS taint tracking (source→sink dataflow) | ⚠️ **not built** — [roadmap](#roadmap) |
 | Closed shadow roots | ❌ out of scope (not reachable by design) |
@@ -111,7 +112,14 @@ jobs:
 ```
 
 Inputs reach the scanner only through environment variables, never interpolated into a shell
-script, so a hostile `url` can't become a command. The `url` must be `http(s)`.
+script, so a hostile `url` can't become a command. The `url` must be `http(s)`, `fail-on` must be
+`error`, `warn` or `none`, and `sarif-file` must be a relative path ending in `.sarif` (and not a symlink). Dependencies
+install from the committed lockfile with install scripts disabled.
+
+**Scan pages you trust.** The scanner drives a real Chromium with Playwright's defaults, which on
+Linux runners means the Chromium sandbox is off. Point it at your own site (as
+[technika11y.github.io](https://github.com/technika11y/technika11y.github.io) does on every push),
+not at arbitrary third-party URLs, from a job that holds write tokens.
 
 ## Authorized use only
 

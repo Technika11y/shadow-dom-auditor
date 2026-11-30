@@ -1,5 +1,4 @@
 // Loads a page in a real browser and hands the shadow-piercing collector to it.
-import { chromium } from 'playwright';
 import { collectNodes } from './browser/collect.js';
 
 /**
@@ -8,6 +7,8 @@ import { collectNodes } from './browser/collect.js';
  * @returns {Promise<Array>} node descriptors (light + shadow DOM)
  */
 export async function crawl(url, { timeout = 15000 } = {}) {
+  // Imported lazily so argument checks and usage errors don't need a browser library installed.
+  const { chromium } = await import('playwright');
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();

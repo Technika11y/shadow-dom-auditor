@@ -36,3 +36,11 @@ test('shadow-root findings say so in the message', () => {
   const s = toSarif([f({ inShadow: true })], {});
   assert.match(s.runs[0].results[0].message.text, /inside a shadow root/);
 });
+
+test('element path leads the message; fingerprints keep findings apart', () => {
+  const a = { rule: 'aria-idref-broken', severity: 'error', message: 'm', path: 'body > x-a > input' };
+  const b = { ...a, path: 'body > x-b > input' };
+  const [ra, rb] = toSarif([a, b], { url: 'https://example.com/' }).runs[0].results;
+  assert.ok(ra.message.text.startsWith('[body > x-a > input] '));
+  assert.notDeepEqual(ra.partialFingerprints, rb.partialFingerprints);
+});
